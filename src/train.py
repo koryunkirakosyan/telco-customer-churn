@@ -32,15 +32,21 @@ def main() -> None:
             ("cat", OneHotEncoder(handle_unknown="ignore"), cat_cols),
         ]
     )
-
-    # 4. Հավաքում ենք մեկ միասնական Pipeline
+    
+    # 4. Հավաքում ենք մեկ միասնական Pipeline՝ դասերի կշռումով
     model = Pipeline(
         steps=[
             ("preprocessor", preprocessor),
-            ("classifier", RandomForestClassifier(n_estimators=100, random_state=42)),
+            (
+                "classifier",
+                RandomForestClassifier(
+                    n_estimators=100,
+                    class_weight="balanced",
+                    random_state=42,
+                ),
+            ),
         ]
     )
-
     # 5. Ուսուցանում ենք մոդելը միայն Train մասի վրա և գնահատում Test մասի վրա
     model.fit(X_train, y_train)
     y_pred = model.predict(X_test)
