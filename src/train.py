@@ -32,7 +32,7 @@ def main() -> None:
             ("cat", OneHotEncoder(handle_unknown="ignore"), cat_cols),
         ]
     )
-    
+
     # 4. Հավաքում ենք մեկ միասնական Pipeline՝ դասերի կշռումով
     model = Pipeline(
         steps=[
@@ -49,11 +49,14 @@ def main() -> None:
     )
     # 5. Ուսուցանում ենք մոդելը միայն Train մասի վրա և գնահատում Test մասի վրա
     model.fit(X_train, y_train)
-    y_pred = model.predict(X_test)
     y_proba = model.predict_proba(X_test)[:, 1]
 
-    print(f"Baseline Accuracy: {accuracy_score(y_test, y_pred):.4f}")
-    print(f"Baseline ROC-AUC:  {roc_auc_score(y_test, y_proba):.4f}")
+    threshold = 0.35
+    y_pred = (y_proba >= threshold).astype(int)
+
+    print(f"Threshold: {threshold}")
+    print(f"Accuracy:  {accuracy_score(y_test, y_pred):.4f}")
+    print(f"ROC-AUC:   {roc_auc_score(y_test, y_proba):.4f}")
     print("\nClassification Report:\n", classification_report(y_test, y_pred))
 
 
