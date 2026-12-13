@@ -1,3 +1,5 @@
+from pathlib import Path
+import joblib
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
@@ -53,6 +55,8 @@ def main() -> None:
     }
 
     threshold = 0.35
+    fitted_pipelines: dict[str, Pipeline] = {}
+
     print(f"Model Comparison (Threshold = {threshold}):\n")
     print(f"{'Model':<22} {'ROC-AUC':<10} {'Precision(1)':<14} {'Recall(1)':<12} {'F1(1)':<10}")
     print("-" * 70)
@@ -66,6 +70,8 @@ def main() -> None:
             ]
         )
         pipeline.fit(X_train, y_train)
+        fitted_pipelines[name] = pipeline
+
         y_proba = pipeline.predict_proba(X_test)[:, 1]
         y_pred = (y_proba >= threshold).astype(int)
 
@@ -75,6 +81,29 @@ def main() -> None:
         f1 = f1_score(y_test, y_pred)
 
         print(f"{name:<22} {roc_auc:<10.4f} {precision:<14.4f} {recall:<12.4f} {f1:<10.4f}")
+
+    # 6. Կարևոր հատկանիշների դիտում լավագույն մոդելի (GradientBoosting) համար
+    best_model_name = "GradientBoosting"
+    best_pipeline = fitted_pipelines[best_model_name]
+
+    feature_names = best_pipeline.named_steps["preprocessor"].get_feature_names_out()
+    importances = best_pipeline.named_steps["classifier"].feature_importances_
+
+    importance_df = (
+        pd.DataFrame({"feature": feature_names, "importance": importances})
+        .sort_values(by="importance", ascending=False)
+        .head(10)
+    )
+
+    print(f"\nTop 10 Most Important Features ({best_model_name}):")
+    print(importance_df.to_string(index=False))
+
+    # 7. Վերջնական Pipeline-ի պահպանում joblib ֆայլում
+    models_dir = Path("models")
+    models_dir.mkdir(parents=True, exist_ok=True)
+    model_path = models_dir / "churn_model.joblib"
+    joblib.dump(best_pipeline, model_path)
+    print(f"\nSaved best model to: {model_path}")
 
 
 if __name__ == "__main__":
